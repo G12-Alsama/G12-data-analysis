@@ -26,7 +26,31 @@ There is currently a single migration:
 | 1     | `migrations/0001_init.sql` | All enums, tables, RLS, column grants, RPCs.   |
 
 When future migrations are added, run them in ascending filename order
-(`0002_…`, `0003_…`) the same way.
+(`0002_…`, `0003_…`) the same way. (The table above is the original; the chain in
+`migrations/` now runs well past `0001` — apply every file you have not yet run, in
+order.)
+
+## Migrations are applied per Supabase project, by hand
+
+Deploying the app does **not** change the database. Each Supabase project (dev,
+staging, production — whichever exist) must have every migration applied to it
+separately in its own SQL editor; applying one to the project you tested against does
+nothing for the others. Before deploying code from `G12_App_Improvement` to an
+environment, apply any migration that code depends on to **that environment's**
+project.
+
+| Migration | Needed by | If it is missing |
+| --- | --- | --- |
+| `0052_bounded_mark_adjustment.sql` | Score page mark adjustment (±5 cap), and the corrected base/range checks on Grades mark adjustment | Saving a mark adjustment on the Score page fails with "The database hasn’t been updated for this yet (migration 0052). Ask an admin to apply it." Nothing is written. |
+
+`0052` needs `0040` (`app.can_do`) and `0041` (the original `adjust_participant_mark`)
+already applied. Verify it landed with:
+
+```sql
+select to_regprocedure('public.adjust_participant_mark_bounded(uuid,uuid,uuid,numeric,text)') is not null as applied;
+```
+
+To undo it, run `migrations/0052_bounded_mark_adjustment.rollback.sql`.
 
 ## Security model (what to know before changing anything)
 

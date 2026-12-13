@@ -83,6 +83,19 @@ Once migration 0045 is applied and `data-cleanup.sql` has confirmed George is a
 
 Trigger a production redeploy from the merged `main`.
 
+> **Migration `0052_bounded_mark_adjustment.sql` (Score page mark adjustment).** Any
+> deploy that includes the Score-page mark-adjustment feature needs `0052` applied to
+> **that deployment's own Supabase project first**, in the SQL editor, exactly like the
+> migrations above — it is not applied by deploying. It was applied by hand to the
+> project the app was tested against; if production or staging is a *different*
+> project, apply it there too, before the redeploy. Until then, saving a mark
+> adjustment on the Score page shows "The database hasn’t been updated for this yet
+> (migration 0052)" and writes nothing (the Grades nudge keeps working, but without
+> the base/range fixes). Verify with
+> `select to_regprocedure('public.adjust_participant_mark_bounded(uuid,uuid,uuid,numeric,text)') is not null;`
+> (expect `true`). Requires `0040` and `0041`. Roll back with
+> `0052_bounded_mark_adjustment.rollback.sql`.
+
 ## 6. Smoke test (as George)
 
 - Sign in → land in the app as an admin (Users & access is reachable).
